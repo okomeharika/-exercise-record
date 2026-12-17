@@ -44,7 +44,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Meiryo,"メイリオ",system-ui,-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
-button,input{font:inherit}
+button,input,textarea{font:inherit}
 .app{max-width:720px;margin:0 auto;padding:20px 16px calc(110px + env(safe-area-inset-bottom,0px))}
 header{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 0 18px}
 h1{font-size:25px;margin:0;font-weight:700;letter-spacing:.04em}
@@ -61,7 +61,8 @@ p{margin:0}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 label{display:block;font-size:12px;color:var(--muted)}
 input{width:100%;margin-top:6px;border:1px solid var(--border);border-radius:11px;background:var(--input);color:var(--text);padding:11px 10px;outline:none}
-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.22)}
+textarea{display:block;width:100%;margin-top:6px;border:1px solid var(--border);border-radius:11px;background:var(--input);color:var(--text);padding:11px 10px;outline:none;resize:vertical}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.22)}
 .primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;width:100%;margin-top:12px}
 .ghost{background:transparent}
 .status{font-size:12px;color:var(--pink-dark);min-height:18px;margin-top:7px}
@@ -163,6 +164,11 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rg
 <div id="homeTotals" class="metrics"></div>
 <div class="legend" id="legend"></div>
 </section>
+
+<section class="card" id="memoCard" style="display:none">
+<h2>メモ</h2>
+<p id="memoView" style="font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere"></p>
+</section>
 </main>
 
 <main id="page-review" style="display:none">
@@ -192,6 +198,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rg
 <div class="setting-row"><label>トレッドミル（分）<input id="goalT" type="number" min="1" step="1"></label><span class="sub">1週間の目標</span></div>
 <div class="setting-row"><label>歩数（歩）<input id="goalS" type="number" min="1" step="100"></label><span class="sub">1週間の目標</span></div>
 <div class="setting-row"><label>Fit Boxing 2（分）<input id="goalB" type="number" min="1" step="1"></label><span class="sub">1週間の目標</span></div>
+<label>メモ<textarea id="goalMemo" rows="4" placeholder="今週意識したいことなど"></textarea></label>
 <button class="primary" id="saveGoals">目標を保存</button>
 <div class="status" id="goalStatus"></div>
 </section>
@@ -220,7 +227,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rg
 </div>
 
 <script>
-const KEY="exercise-records-v2", GOALKEY="exercise-goals-v2";
+const KEY="exercise-records-v2", GOALKEY="exercise-goals-v2", MEMOKEY="exercise-memo-v1";
 const days=["月","火","水","木","金","土","日"];
 const css=["--mon","--tue","--wed","--thu","--fri","--sat","--sun"];
 let records=JSON.parse(localStorage.getItem(KEY)||"{}");
@@ -229,6 +236,11 @@ let homeOffset=0, reviewOffset=1, monthOffset=0, editDate=null;
 
 function save(){localStorage.setItem(KEY,JSON.stringify(records))}
 function persistGoals(){localStorage.setItem(GOALKEY,JSON.stringify(goals))}
+function renderMemo(){
+ const t=localStorage.getItem(MEMOKEY)||"";
+ document.getElementById("memoView").textContent=t;
+ document.getElementById("memoCard").style.display=t.trim()?"block":"none";
+}
 function key(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
 function parseKey(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}
 function monday(d){let x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
@@ -451,7 +463,9 @@ document.getElementById("saveGoals").onclick=()=>{
   boxing:Math.max(1,Number(document.getElementById("goalB").value)||1)
  };
  persistGoals();
- document.getElementById("goalStatus").textContent="目標を保存しました。";
+ localStorage.setItem(MEMOKEY,document.getElementById("goalMemo").value);
+ renderMemo();
+ document.getElementById("goalStatus").textContent="目標とメモを保存しました。";
  renderHome();
 };
 closeModal.onclick=closeEdit;
@@ -470,7 +484,8 @@ document.getElementById("deleteRecord").onclick=()=>{
 }
 
 document.getElementById("goalT").value=goals.treadmill;document.getElementById("goalS").value=goals.steps;document.getElementById("goalB").value=goals.boxing;
-loadToday();renderHome();renderComparison();renderCharts();renderMonth();
+document.getElementById("goalMemo").value=localStorage.getItem(MEMOKEY)||"";
+loadToday();renderMemo();renderHome();renderComparison();renderCharts();renderMonth();
 
 </script>
 </body>
